@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Webinar Sync</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg:       #f6f7f9;
+    --surface:  #ffffff;
+    --ink:      #1a1d24;
+    --muted:    #6b7280;
+    --faint:    #9aa1ad;
+    --border:   #e6e8ec;
+    --border-2: #d6dae1;
+    --accent:   #4f46e5;
+    --accent-d: #4338ca;
+    --accent-s: #eef2ff;
+    --ok:       #16a34a;
+    --warn:     #d97706;
+    --err:      #dc2626;
+    --ok-s:     #ecfdf3;
+    --warn-s:   #fffaeb;
+    --err-s:    #fef3f2;
+    --radius:   10px;
+    --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 24px 20px 72px; }
+
+  /* Header */
+  header.app {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; padding-bottom: 18px; margin-bottom: 22px;
+    border-bottom: 1px solid var(--border);
+  }
+  .lockup { display: flex; align-items: center; gap: 11px; }
+  .mark {
+    width: 34px; height: 34px; border-radius: 9px;
+    background: var(--accent); color: #fff;
+    display: grid; place-items: center; flex: none;
+  }
+  .mark svg { width: 19px; height: 19px; }
+  .title { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+  .subtitle { font-size: 12px; color: var(--muted); }
+  .loc-chip {
+    font-family: var(--mono); font-size: 12px; color: var(--muted);
+    background: var(--surface); border: 1px solid var(--border);
+    padding: 6px 11px; border-radius: 99px; white-space: nowrap;
+  }
+  .loc-chip b { color: var(--ink); font-weight: 600; }
+
+  /* Stat strip */
+  .stats { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 22px; }
+  .stat {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 13px 16px; flex: 1; min-width: 96px;
+  }
+  .stat .n { font-family: var(--mono); font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+  .stat .l { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 2px; }
+  .stat.err .n { color: var(--err); }
+
+  /* Layout */
+  .grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; align-items: start; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px;
+  }
+  .card h2 {
+    font-size: 12px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.07em; color: var(--muted); margin-bottom: 4px;
+  }
+  .card .hint { font-size: 12.5px; color: var(--muted); margin-bottom: 16px; }
+
+  /* Form */
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 12.5px; font-weight: 500; margin-bottom: 6px; }
+  .field .sub { color: var(--faint); font-weight: 400; }
+  input[type=text], input[type=password], select {
+    width: 100%; font-family: var(--sans); font-size: 13.5px; color: var(--ink);
+    background: #fff; border: 1px solid var(--border-2); border-radius: 8px;
+    padding: 9px 11px; transition: border-color .12s, box-shadow .12s;
+  }
+  input[type=text].mono, input[type=password] { font-family: var(--mono); font-size: 12.5px; }
+  input:focus, select:focus, button:focus-visible {
+    outline: none; border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-s);
+  }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 480px) { .row2 { grid-template-columns: 1fr; } }
+
+  button {
+    font-family: var(--sans); font-size: 13.5px; font-weight: 600;
+    cursor: pointer; border-radius: 8px; border: 1px solid transparent;
+    padding: 9px 16px; transition: background .12s, border-color .12s, color .12s;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-d); }
+  .btn-ghost { background: #fff; color: var(--ink); border-color: var(--border-2); }
+  .btn-ghost:hover { border-color: var(--faint); }
+  .btn-sm { padding: 6px 11px; font-size: 12.5px; }
+  button:disabled { opacity: .55; cursor: default; }
+
+  .save-bar { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+  .save-note { font-size: 12.5px; color: var(--muted); }
+  .save-note.ok { color: var(--ok); }
+  .save-note.err { color: var(--err); }
+
+  /* Webhook endpoint */
+  .endpoint {
+    font-family: var(--mono); font-size: 12px; line-height: 1.6;
+    background: #0f1115; color: #d7dbe2; border-radius: 8px;
+    padding: 13px 14px; word-break: break-all; position: relative;
+    border: 1px solid #1c2027;
+  }
+  .endpoint .slug { color: #8ab4f8; }
+  .endpoint .tok { color: #6b7280; }
+  .ep-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .checklist { list-style: none; margin-top: 16px; display: grid; gap: 8px; }
+  .checklist li { display: flex; gap: 9px; font-size: 12.5px; color: var(--ink); }
+  .checklist .dot { width: 16px; height: 16px; border-radius: 5px; background: var(--accent-s); color: var(--accent); flex: none; display: grid; place-items: center; font-size: 10px; font-weight: 700; margin-top: 1px; }
+
+  /* Event log — signature element */
+  .log-card { margin-top: 18px; }
+  .log-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .tabs { display: flex; gap: 4px; background: var(--bg); padding: 3px; border-radius: 8px; }
+  .tab {
+    border: none; background: transparent; color: var(--muted);
+    font-size: 12.5px; font-weight: 500; padding: 6px 12px; border-radius: 6px;
+  }
+  .tab.active { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .feed { display: flex; flex-direction: column; }
+  .evt {
+    display: grid; grid-template-columns: 84px 110px 1fr auto;
+    gap: 12px; align-items: center;
+    font-family: var(--mono); font-size: 12px;
+    padding: 10px 12px; border-left: 3px solid var(--border-2);
+    border-bottom: 1px solid var(--border);
+  }
+  .evt:last-child { border-bottom: none; }
+  .evt.ok { border-left-color: var(--ok); }
+  .evt.warn { border-left-color: var(--warn); }
+  .evt.error { border-left-color: var(--err); }
+  .evt.queued { border-left-color: var(--faint); }
+  .evt.retrying { border-left-color: var(--warn); }
+  .evt .t { color: var(--faint); }
+  .evt .kind { font-weight: 600; }
+  .evt .who { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .evt .right { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+  .evt .att { font-size: 10px; color: var(--faint); }
+  .evt .badge { font-size: 10px; padding: 2px 7px; border-radius: 99px; font-weight: 600; white-space: nowrap; }
+  .badge.ok { background: var(--ok-s); color: var(--ok); }
+  .badge.warn { background: var(--warn-s); color: var(--warn); }
+  .badge.error { background: var(--err-s); color: var(--err); }
+  .badge.queued { background: var(--bg); color: var(--muted); }
+  .badge.retrying { background: var(--warn-s); color: var(--warn); }
+  .evt .retry { background: #fff; border: 1px solid var(--border-2); color: var(--accent); font-size: 11px; padding: 3px 9px; border-radius: 6px; cursor: pointer; }
+  .evt .retry:hover { border-color: var(--accent); }
+  .evt-detail { font-family: var(--mono); font-size: 11px; color: var(--muted); background: #fbfbfc; border-bottom: 1px solid var(--border); padding: 10px 14px; white-space: pre-wrap; word-break: break-word; }
+  .evt-step { padding: 2px 0; }
+  .evt-step .s-ok { color: var(--ok); } .evt-step .s-bad { color: var(--err); } .evt-step .s-skip { color: var(--faint); }
+  .evt.clickable { cursor: pointer; }
+  @keyframes land { from { background: var(--accent-s); } to { background: transparent; } }
+  .evt.new { animation: land 1.4s ease-out; }
+  @media (prefers-reduced-motion: reduce) { .evt.new { animation: none; } }
+  @media (max-width: 560px) {
+    .evt { grid-template-columns: 70px 1fr auto; }
+    .evt .who { display: none; }
+  }
+
+  /* Overrides */
+  .ov-card { margin-top: 18px; }
+  .ov-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+  .ov-rows { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+  .ov-row {
+    border: 1px solid var(--border); border-radius: 10px; padding: 14px;
+    background: #fcfcfd; position: relative;
+  }
+  .ov-row .ov-top { display: grid; grid-template-columns: 1.4fr 0.9fr 1.3fr 1.3fr auto; gap: 10px; align-items: end; }
+  .ov-row .ov-wf  { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+  @media (max-width: 720px) {
+    .ov-row .ov-top { grid-template-columns: 1fr 1fr; }
+    .ov-row .ov-wf  { grid-template-columns: 1fr 1fr; }
+  }
+  .ov-row label { display: block; font-size: 11px; font-weight: 500; color: var(--muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: .04em; }
+  .ov-row .ov-rm {
+    background: #fff; border: 1px solid var(--border-2); color: var(--err);
+    width: 34px; height: 34px; border-radius: 8px; padding: 0; font-size: 16px; line-height: 1;
+  }
+  .ov-row .ov-rm:hover { border-color: var(--err); }
+  .ov-empty { font-size: 12.5px; color: var(--muted); padding: 18px; text-align: center; border: 1px dashed var(--border-2); border-radius: 10px; margin-top: 16px; }
+  .ov-badge { font-family: var(--mono); font-size: 11px; color: var(--accent); background: var(--accent-s); padding: 2px 7px; border-radius: 5px; }
+
+  /* States */
+  .state { text-align: center; padding: 56px 24px; color: var(--muted); }
+  .state .big { font-size: 15px; font-weight: 600; color: var(--ink); margin-bottom: 6px; }
+  .state.sm { padding: 32px 16px; font-size: 12.5px; }
+  .spinner { width: 26px; height: 26px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; margin: 0 auto 16px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .hidden { display: none !important; }
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--ink); color: #fff; font-size: 13px; font-weight: 500;
+    padding: 10px 18px; border-radius: 99px; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- Boot / error states -->
+<div id="boot" class="wrap">
+  <div class="state">
+    <div class="spinner"></div>
+    <div class="big">Connecting…</div>
+    <div>Reading your GoHighLevel session.</div>
+  </div>
+</div>
+
+<div id="fail" class="wrap hidden">
+  <div class="state">
+    <div class="big" id="fail-title">Open this inside GoHighLevel</div>
+    <div id="fail-msg">This page authenticates through GoHighLevel and won't load on its own. Open the app from your sub-account's left-hand menu.</div>
+  </div>
+</div>
+
+<!-- Main app -->
+<div id="app" class="wrap hidden">
+  <header class="app">
+    <div class="lockup">
+      <div class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 10l4.55-2.28A1 1 0 0 1 21 8.6v6.8a1 1 0 0 1-1.45.9L15 14M4 6h9a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/></svg>
+      </div>
+      <div>
+        <div class="title">Webinar Sync</div>
+        <div class="subtitle">WebinarJam &amp; EverWebinar → GoHighLevel</div>
+      </div>
+    </div>
+    <div class="loc-chip" id="loc-chip"></div>
+  </header>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="grid">
+    <!-- Connection -->
+    <div class="card">
+      <h2>Connection</h2>
+      <p class="hint">Tell the app which workflow to fire for each webinar event. Workflows do the rest of your pipeline movement.</p>
+
+      <div class="field">
+        <label>Display name <span class="sub">— for your reference</span></label>
+        <input type="text" id="f-name" placeholder="e.g. Acme Coaching" />
+      </div>
+
+      <div class="field">
+        <label>WebinarJam API key <span class="sub">— optional, enables attendance minutes &amp; session times</span></label>
+        <input type="password" id="f-wj" placeholder="paste to set" autocomplete="off" />
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label>Pipeline <span class="sub">— optional</span></label>
+          <select id="f-pipeline"><option value="">None</option></select>
+        </div>
+        <div class="field">
+          <label>Registered stage</label>
+          <select id="f-stage"><option value="">None</option></select>
+        </div>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label>On registration</label>
+          <select id="f-wf-reg"><option value="">No workflow</option></select>
+        </div>
+        <div class="field">
+          <label>On attended live</label>
+          <select id="f-wf-att"><option value="">No workflow</option></select>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>On no-show</label>
+          <select id="f-wf-no"><option value="">No workflow</option></select>
+        </div>
+        <div class="field">
+          <label>On replay watched</label>
+          <select id="f-wf-rep"><option value="">No workflow</option></select>
+        </div>
+      </div>
+
+      <div class="save-bar">
+        <button class="btn-primary" id="save-btn">Save changes</button>
+        <span class="save-note" id="save-note"></span>
+      </div>
+    </div>
+
+    <!-- Webhook endpoint -->
+    <div class="card">
+      <h2>WebinarJam webhook</h2>
+      <p class="hint">Paste this URL into all four integration rules of each webinar in WebinarJam.</p>
+      <div class="endpoint" id="endpoint">…</div>
+      <div class="ep-actions">
+        <button class="btn-primary btn-sm" id="copy-btn">Copy URL</button>
+        <button class="btn-ghost btn-sm" id="rotate-btn">Rotate token</button>
+      </div>
+      <ul class="checklist">
+        <li><span class="dot">1</span> They register</li>
+        <li><span class="dot">2</span> They attend the live webinar</li>
+        <li><span class="dot">3</span> They miss the live webinar</li>
+        <li><span class="dot">4</span> They attend the replay</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Per-webinar / per-schedule overrides -->
+  <div class="card ov-card">
+    <div class="ov-head">
+      <div>
+        <h2 style="margin:0;">Per-webinar overrides</h2>
+        <p class="hint" style="margin:6px 0 0;">Fire different workflows for a specific webinar — or a specific schedule of one webinar (e.g. "Just in time" vs "Daily 1pm"). Empty fields fall back to the defaults above.</p>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn-ghost btn-sm" id="ov-load">Load webinars</button>
+        <button class="btn-primary btn-sm" id="ov-add">+ Add override</button>
+      </div>
+    </div>
+    <div class="ov-rows" id="ov-rows"></div>
+    <div class="ov-empty hidden" id="ov-empty">No overrides yet. Every webinar uses your default workflows above.</div>
+  </div>
+
+  <!-- Event log -->
+  <div class="card log-card">
+    <div class="log-head">
+      <h2 style="margin:0;">Recent activity</h2>
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <div class="tabs" id="tabs">
+          <button class="tab active" data-k="all">All</button>
+          <button class="tab" data-k="registration">Registered</button>
+          <button class="tab" data-k="attended">Attended</button>
+          <button class="tab" data-k="no_show">No-show</button>
+          <button class="tab" data-k="replay">Replay</button>
+        </div>
+        <button class="btn-ghost btn-sm" id="export-btn">Export CSV</button>
+      </div>
+    </div>
+    <div class="feed" id="feed"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let TOKEN = null;
+let CURRENT_FILTER = 'all';
+let seenIds = new Set();
+
+// ─── SSO handshake ─────────────────────────────────────────
+function requestUserData(timeoutMs = 4000) {
+  return new Promise((resolve, reject) => {
+    const onMsg = ({ data }) => {
+      if (data && data.message === 'REQUEST_USER_DATA_RESPONSE') {
+        window.removeEventListener('message', onMsg);
+        clearTimeout(timer);
+        resolve(data.payload);
+      }
+    };
+    const timer = setTimeout(() => {
+      window.removeEventListener('message', onMsg);
+      reject(new Error('timeout'));
+    }, timeoutMs);
+    window.addEventListener('message', onMsg);
+    window.parent.postMessage({ message: 'REQUEST_USER_DATA' }, '*');
+  });
+}
+
+async function boot() {
+  let encrypted;
+  try {
+    encrypted = await requestUserData();
+  } catch {
+    return showFail('Open this inside GoHighLevel',
+      "This page authenticates through GoHighLevel and won't load on its own. Open the app from your sub-account's left-hand menu.");
+  }
+
+  try {
+    const r = await fetch('/api/session', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ encryptedData: encrypted }),
+    });
+    const data = await r.json();
+    if (!r.ok) {
+      if (data.error === 'not_installed') {
+        return showFail('Finish installing', data.message || 'Reinstall the app from the Marketplace.');
+      }
+      return showFail("Couldn't start a session", data.error || 'Please reload the page.');
+    }
+    TOKEN = data.token;
+    render(data);
+    loadIntrospection();
+    refreshEvents();
+    setInterval(refreshEvents, 20000);
+  } catch {
+    showFail('Connection problem', 'Could not reach the sync service. Reload to try again.');
+  }
+}
+
+function showFail(title, msg) {
+  $('boot').classList.add('hidden');
+  $('app').classList.add('hidden');
+  $('fail').classList.remove('hidden');
+  $('fail-title').textContent = title;
+  $('fail-msg').textContent = msg;
+}
+
+function api(path, opts = {}) {
+  return fetch('/api' + path, {
+    ...opts,
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + TOKEN, ...(opts.headers || {}) },
+  });
+}
+
+// ─── Render ────────────────────────────────────────────────
+function render(data) {
+  $('boot').classList.add('hidden');
+  $('app').classList.remove('hidden');
+
+  const loc = data.location;
+  $('loc-chip').innerHTML = 'Location <b>' + (data.context.locationId || '') + '</b>';
+  $('f-name').value = loc.name || '';
+  $('f-wj').placeholder = loc.webinarJamApiKey ? ('saved ' + loc.webinarJamApiKey + ' — paste to replace') : 'paste to set';
+
+  setEndpoint(data.webhookUrl);
+  renderStats(data.stats);
+
+  // Stash selected ids to apply once dropdowns load.
+  window._cfg = loc;
+}
+
+function renderStats(s) {
+  s = s || {};
+  const items = [
+    ['registrations', 'Registered'], ['attended', 'Attended'],
+    ['noShows', 'No-show'], ['replays', 'Replay'],
+  ];
+  let html = items.map(([k, l]) =>
+    '<div class="stat"><div class="n">' + (s[k] || 0) + '</div><div class="l">' + l + '</div></div>').join('');
+  if (s.errors) html += '<div class="stat err"><div class="n">' + s.errors + '</div><div class="l">Errors</div></div>';
+  $('stats').innerHTML = html;
+}
+
+function setEndpoint(url) {
+  window._webhookUrl = url;
+  // Highlight the slug (locationId) and token visually.
+  const m = url.match(/^(.*\/webhook\/)([^/]+)\/(.+)$/);
+  if (m) {
+    $('endpoint').innerHTML = m[1] + '<span class="slug">' + m[2] + '</span>/<span class="tok">' + m[3] + '</span>';
+  } else {
+    $('endpoint').textContent = url;
+  }
+}
+
+// ─── Dropdowns ─────────────────────────────────────────────
+async function loadIntrospection() {
+  let data = { workflows: [], pipelines: [] };
+  try {
+    const r = await api('/introspect');
+    if (r.ok) data = await r.json();
+  } catch { /* leave empty; user can still save */ }
+
+  const wfOpts = data.workflows.map(w =>
+    '<option value="' + w.id + '">' + escapeHtml(w.name) + '</option>').join('');
+  for (const id of ['f-wf-reg', 'f-wf-att', 'f-wf-no', 'f-wf-rep']) {
+    $(id).insertAdjacentHTML('beforeend', wfOpts);
+  }
+  window._workflows = data.workflows || [];
+
+  const pipeSel = $('f-pipeline');
+  pipeSel.insertAdjacentHTML('beforeend',
+    data.pipelines.map(p => '<option value="' + p.id + '">' + escapeHtml(p.name) + '</option>').join(''));
+  window._pipelines = data.pipelines;
+  pipeSel.addEventListener('change', () => fillStages(pipeSel.value));
+
+  // Apply saved config selections.
+  const c = window._cfg || {};
+  $('f-wf-reg').value = c.workflowRegistration || '';
+  $('f-wf-att').value = c.workflowAttended || '';
+  $('f-wf-no').value  = c.workflowNoShow || '';
+  $('f-wf-rep').value = c.workflowReplay || '';
+  pipeSel.value = c.pipelineId || '';
+  fillStages(c.pipelineId, c.stageRegisteredId);
+
+  initOverrides(c.webinarOverrides || []);
+}
+
+function fillStages(pipelineId, selected) {
+  const sel = $('f-stage');
+  sel.innerHTML = '<option value="">None</option>';
+  const p = (window._pipelines || []).find(p => p.id === pipelineId);
+  if (p) {
+    sel.insertAdjacentHTML('beforeend',
+      p.stages.map(s => '<option value="' + s.id + '">' + escapeHtml(s.name) + '</option>').join(''));
+  }
+  if (selected) sel.value = selected;
+}
+
+// ─── Per-webinar overrides ─────────────────────────────────
+let OVERRIDES = [];
+window._webinars = null;   // cached WJ list
+window._schedules = {};    // webinarId -> [schedules]
+
+function initOverrides(arr) {
+  OVERRIDES = (arr || []).map(o => ({ ...o }));
+  renderOverrides();
+}
+
+function wfSelectHtml(o, field) {
+  const opts = (window._workflows || []).map(w =>
+    `<option value="${w.id}" ${o[field] === w.id ? 'selected' : ''}>${escapeHtml(w.name)}</option>`).join('');
+  return `<select data-ovid="${o.id}" data-field="${field}"><option value="">Use default</option>${opts}</select>`;
+}
+
+function webinarFieldHtml(o) {
+  if (o.matchType !== 'name' && window._webinars && window._webinars.length) {
+    const opts = window._webinars.map(w =>
+      `<option value="${w.id}" ${String(o.matchValue) === String(w.id) ? 'selected' : ''}>${escapeHtml(w.name)} (${escapeHtml(w.platform)})</option>`).join('');
+    return `<select data-ovid="${o.id}" data-field="webinar"><option value="">Select webinar…</option>${opts}</select>`;
+  }
+  const ph = o.matchType === 'name' ? 'Exact webinar name' : 'Webinar ID';
+  return `<input type="text" data-ovid="${o.id}" data-field="matchValue" value="${escapeHtml(o.matchValue || '')}" placeholder="${ph}" />`;
+}
+
+function scheduleFieldHtml(o) {
+  const scheds = (o.matchType === 'id' && window._schedules[o.matchValue]) || null;
+  if (scheds && scheds.length) {
+    const opts = scheds.map(s =>
+      `<option value="${s.id}" ${String(o.scheduleId) === String(s.id) ? 'selected' : ''}>${escapeHtml(s.comment || ('Schedule ' + s.id))}${s.date ? ' — ' + escapeHtml(s.date) : ''}</option>`).join('');
+    return `<select data-ovid="${o.id}" data-field="scheduleId"><option value="">All schedules</option>${opts}</select>`;
+  }
+  return `<input type="text" data-ovid="${o.id}" data-field="scheduleId" value="${escapeHtml(o.scheduleId || '')}" placeholder="All schedules (or ID)" />`;
+}
+
+function overrideRowHtml(o) {
+  return `<div class="ov-row" data-ovid="${o.id}">
+    <div class="ov-top">
+      <div><label>Label</label><input type="text" data-ovid="${o.id}" data-field="label" value="${escapeHtml(o.label || '')}" placeholder="e.g. JIT funnel" /></div>
+      <div><label>Match by</label><select data-ovid="${o.id}" data-field="matchType"><option value="id" ${o.matchType !== 'name' ? 'selected' : ''}>Webinar ID</option><option value="name" ${o.matchType === 'name' ? 'selected' : ''}>Name</option></select></div>
+      <div><label>Webinar</label>${webinarFieldHtml(o)}</div>
+      <div><label>Schedule</label>${scheduleFieldHtml(o)}</div>
+      <div><label>&nbsp;</label><button class="ov-rm" data-ovid="${o.id}" title="Remove">×</button></div>
+    </div>
+    <div class="ov-wf">
+      <div><label>On registration</label>${wfSelectHtml(o, 'workflowRegistration')}</div>
+      <div><label>On attended</label>${wfSelectHtml(o, 'workflowAttended')}</div>
+      <div><label>On no-show</label>${wfSelectHtml(o, 'workflowNoShow')}</div>
+      <div><label>On replay</label>${wfSelectHtml(o, 'workflowReplay')}</div>
+    </div>
+  </div>`;
+}
+
+function renderOverrides() {
+  const rows = $('ov-rows');
+  const empty = $('ov-empty');
+  if (!OVERRIDES.length) {
+    rows.innerHTML = '';
+    empty.classList.remove('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+  rows.innerHTML = OVERRIDES.map(overrideRowHtml).join('');
+}
+
+function newOverrideId() {
+  return 'tmp-' + Math.random().toString(36).slice(2, 10);
+}
+
+$('ov-add').addEventListener('click', () => {
+  OVERRIDES.push({ id: newOverrideId(), label: '', matchType: 'id', matchValue: '', scheduleId: '', scheduleLabel: '',
+    workflowRegistration: '', workflowAttended: '', workflowNoShow: '', workflowReplay: '' });
+  renderOverrides();
+});
+
+$('ov-load').addEventListener('click', async () => {
+  const btn = $('ov-load');
+  btn.disabled = true; btn.textContent = 'Loading…';
+  try {
+    const r = await api('/wj/list');
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.message || data.error || 'failed');
+    window._webinars = data.webinars || [];
+    if (!window._webinars.length) toast('No webinars found for this WebinarJam key');
+    else toast(`Loaded ${window._webinars.length} webinars`);
+    renderOverrides();
+  } catch (e) {
+    toast(e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Load webinars';
+  }
+});
+
+async function loadSchedules(webinarId) {
+  if (!webinarId || window._schedules[webinarId]) return;
+  try {
+    const r = await api('/wj/webinar', { method: 'POST', body: JSON.stringify({ webinarId }) });
+    const data = await r.json();
+    if (r.ok) { window._schedules[webinarId] = data.schedules || []; renderOverrides(); }
+  } catch { /* manual schedule entry still works */ }
+}
+
+// Delegated edits — update state in place (no re-render for text, to keep focus).
+$('ov-rows').addEventListener('input', (e) => {
+  const el = e.target;
+  const id = el.dataset.ovid, field = el.dataset.field;
+  if (!id || !field) return;
+  const o = OVERRIDES.find(x => x.id === id);
+  if (!o) return;
+
+  if (field === 'webinar') {
+    o.matchType = 'id';
+    o.matchValue = el.value;
+    if (!o.label) { const opt = el.options[el.selectedIndex]; o.label = opt ? opt.text.replace(/\s*\([^)]*\)\s*$/, '') : ''; }
+    o.scheduleId = ''; o.scheduleLabel = '';
+    renderOverrides();
+    loadSchedules(el.value);
+    return;
+  }
+  if (field === 'matchType') { o.matchType = el.value; o.matchValue = ''; renderOverrides(); return; }
+  if (field === 'scheduleId' && el.tagName === 'SELECT') {
+    o.scheduleId = el.value;
+    const opt = el.options[el.selectedIndex];
+    o.scheduleLabel = el.value ? (opt ? opt.text.split(' — ')[0] : '') : '';
+    return;
+  }
+  o[field] = el.value;
+});
+
+$('ov-rows').addEventListener('click', (e) => {
+  const rm = e.target.closest('.ov-rm');
+  if (!rm) return;
+  OVERRIDES = OVERRIDES.filter(x => x.id !== rm.dataset.ovid);
+  renderOverrides();
+});
+
+function collectOverrides() {
+  return OVERRIDES
+    .filter(o => String(o.matchValue || '').trim() !== '')
+    .map(o => ({
+      label: o.label, matchType: o.matchType, matchValue: o.matchValue,
+      scheduleId: o.scheduleId || '', scheduleLabel: o.scheduleLabel || '',
+      workflowRegistration: o.workflowRegistration || null,
+      workflowAttended: o.workflowAttended || null,
+      workflowNoShow: o.workflowNoShow || null,
+      workflowReplay: o.workflowReplay || null,
+    }));
+}
+
+// ─── Save ──────────────────────────────────────────────────
+$('save-btn').addEventListener('click', async () => {
+  const btn = $('save-btn'), note = $('save-note');
+  btn.disabled = true; note.className = 'save-note'; note.textContent = 'Saving…';
+
+  const body = {
+    name: $('f-name').value.trim(),
+    pipelineId: $('f-pipeline').value,
+    stageRegisteredId: $('f-stage').value,
+    workflowRegistration: $('f-wf-reg').value,
+    workflowAttended: $('f-wf-att').value,
+    workflowNoShow: $('f-wf-no').value,
+    workflowReplay: $('f-wf-rep').value,
+  };
+  const wj = $('f-wj').value.trim();
+  if (wj) body.webinarJamApiKey = wj;
+  body.webinarOverrides = collectOverrides();
+
+  try {
+    const r = await api('/config', { method: 'PUT', body: JSON.stringify(body) });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || 'save failed');
+    note.className = 'save-note ok'; note.textContent = 'Saved';
+    $('f-wj').value = '';
+    if (data.location.webinarJamApiKey) $('f-wj').placeholder = 'saved ' + data.location.webinarJamApiKey + ' — paste to replace';
+    if (data.location.webinarOverrides) initOverrides(data.location.webinarOverrides);
+    setTimeout(() => { note.textContent = ''; }, 2500);
+  } catch (e) {
+    note.className = 'save-note err'; note.textContent = e.message;
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// ─── Copy / rotate ─────────────────────────────────────────
+$('copy-btn').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(window._webhookUrl); toast('Webhook URL copied'); }
+  catch { toast('Press Ctrl/Cmd+C to copy'); }
+});
+
+$('rotate-btn').addEventListener('click', async () => {
+  if (!confirm('Rotate the webhook token? The current URL stops working immediately and you must re-paste the new one into WebinarJam.')) return;
+  try {
+    const r = await api('/rotate-webhook', { method: 'POST' });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || 'failed');
+    setEndpoint(data.webhookUrl);
+    toast('Token rotated — update WebinarJam');
+  } catch (e) { toast(e.message); }
+});
+
+// ─── Events ────────────────────────────────────────────────
+$('tabs').addEventListener('click', (e) => {
+  const t = e.target.closest('.tab'); if (!t) return;
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  t.classList.add('active');
+  CURRENT_FILTER = t.dataset.k;
+  seenIds = new Set();
+  refreshEvents();
+});
+
+async function refreshEvents() {
+  if (!TOKEN) return;
+  try {
+    const q = CURRENT_FILTER === 'all' ? '' : ('?kind=' + CURRENT_FILTER);
+    const r = await api('/events' + q);
+    if (!r.ok) return;
+    const data = await r.json();
+    renderStats(data.stats);
+    renderFeed(data.events || []);
+  } catch { /* silent — periodic */ }
+}
+
+function renderFeed(events) {
+  const feed = $('feed');
+  if (!events.length) {
+    feed.innerHTML = '<div class="state sm">No events yet. Register for one of your webinars to see the first sync land here.</div>';
+    return;
+  }
+  feed.innerHTML = events.map(e => {
+    const isNew = !seenIds.has(e.id);
+    seenIds.add(e.id);
+    const t = new Date(e.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const status = e.status || 'ok';
+    const attempts = (e.attempts && e.attempts > 1) ? '<span class="att">×' + e.attempts + '</span>' : '';
+    const retry = status === 'error' ? '<button class="retry" data-retry="' + e.id + '">Retry</button>' : '';
+    const right = '<span class="right">' + attempts + '<span class="badge ' + status + '">' + status + '</span>' + retry + '</span>';
+    return '<div class="evt clickable ' + status + (isNew ? ' new' : '') + '" data-evt="' + e.id + '">'
+      + '<span class="t">' + t + '</span>'
+      + '<span class="kind">' + escapeHtml(e.kind || '—') + '</span>'
+      + '<span class="who">' + escapeHtml(e.email || e.name || '') + '</span>'
+      + right
+      + '</div>';
+  }).join('');
+}
+
+// Expand a row to show the step-by-step pipeline + message.
+async function toggleDetail(eventId, rowEl) {
+  const next = rowEl.nextElementSibling;
+  if (next && next.classList.contains('evt-detail')) { next.remove(); return; }
+  document.querySelectorAll('.evt-detail').forEach(d => d.remove());
+
+  let detail = '<div class="evt-detail">Loading…</div>';
+  rowEl.insertAdjacentHTML('afterend', detail);
+  try {
+    const r = await api('/events/' + eventId);
+    const data = await r.json();
+    const e = data.event || {};
+    const steps = (e.pipeline?.steps || []).map(s => {
+      const cls = s.ok ? 's-ok' : (s.skipped ? 's-skip' : 's-bad');
+      const mark = s.ok ? '✓' : (s.skipped ? '–' : '✗');
+      return '<div class="evt-step"><span class="' + cls + '">' + mark + ' ' + escapeHtml(s.name) + '</span>'
+        + (s.message ? ' — ' + escapeHtml(s.message) : '') + '</div>';
+    }).join('');
+    const body = (e.message ? escapeHtml(e.message) + '\n\n' : '')
+      + (steps || 'No pipeline trace recorded.')
+      + (e.pipeline?.override ? '\n\nOverride: ' + escapeHtml(e.pipeline.override.label || '') : '');
+    rowEl.nextElementSibling.innerHTML = body;
+  } catch {
+    rowEl.nextElementSibling.textContent = 'Could not load details.';
+  }
+}
+
+$('feed').addEventListener('click', async (e) => {
+  const retryBtn = e.target.closest('[data-retry]');
+  if (retryBtn) {
+    e.stopPropagation();
+    retryBtn.disabled = true; retryBtn.textContent = '…';
+    try {
+      const r = await api('/events/' + retryBtn.dataset.retry + '/retry', { method: 'POST' });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || 'retry failed');
+      toast('Re-queued for retry');
+      refreshEvents();
+    } catch (err) { toast(err.message); retryBtn.disabled = false; retryBtn.textContent = 'Retry'; }
+    return;
+  }
+  const row = e.target.closest('.evt[data-evt]');
+  if (row) toggleDetail(row.dataset.evt, row);
+});
+
+$('export-btn').addEventListener('click', async () => {
+  const btn = $('export-btn');
+  btn.disabled = true; btn.textContent = 'Exporting…';
+  try {
+    const r = await api('/events/export');
+    if (!r.ok) throw new Error('export failed');
+    const blob = await r.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'webinar-events.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  } catch (e) { toast(e.message); }
+  finally { btn.disabled = false; btn.textContent = 'Export CSV'; }
+});
+
+// ─── Utils ─────────────────────────────────────────────────
+function escapeHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+let toastTimer;
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+boot();
+</script>
+</body>
+</html>
